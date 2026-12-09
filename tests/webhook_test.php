@@ -120,6 +120,7 @@ final class webhook_test extends \advanced_testcase {
      * @param string $key Secret sent.
      * @param string $body Body.
      * @param int $expected Expected status.
+     * @dataProvider rejected_provider
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('rejected_provider')]
     public function test_rejected_requests(string $method, string $action, string $key, string $body, int $expected): void {
@@ -185,6 +186,7 @@ final class webhook_test extends \advanced_testcase {
      *
      * @param array $data Payload.
      * @param int|null $expected Contact ID.
+     * @dataProvider contact_provider
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('contact_provider')]
     public function test_extract_contact_id(array $data, ?int $expected): void {

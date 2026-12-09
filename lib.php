@@ -33,6 +33,17 @@
 function local_chatwootsync_extend_signup_form($mform) {
     global $PAGE;
 
+    // Moodle's own sign-up form has no phone number: add it, optional, unless the site already does.
+    if (!$mform->elementExists('phone1')) {
+        $mform->addElement('text', 'phone1', get_string('signup_phone', 'local_chatwootsync'), [
+            'autocomplete' => 'tel',
+            'inputmode' => 'tel',
+            'maxlength' => 20,
+            'size' => 20,
+        ]);
+        $mform->setType('phone1', PARAM_NOTAGS);
+    }
+
     $mform->addElement(
         'advcheckbox',
         'chatwootsync_wa_optin',
@@ -68,4 +79,17 @@ function local_chatwootsync_post_signup_requests($data) {
             'time'    => time(),
         ];
     }
+}
+
+/**
+ * Validates the sign-up form: the WhatsApp opt-in needs a phone number.
+ *
+ * @param array $data Submitted sign-up data.
+ * @return array Errors, keyed by field name.
+ */
+function local_chatwootsync_validate_extend_signup_form($data) {
+    if (!empty($data['chatwootsync_wa_optin']) && trim((string) ($data['phone1'] ?? '')) === '') {
+        return ['phone1' => get_string('signup_phonerequired', 'local_chatwootsync')];
+    }
+    return [];
 }

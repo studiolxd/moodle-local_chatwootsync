@@ -23,6 +23,7 @@ require_once($CFG->dirroot . '/local/chatwootsync/lib.php');
 
 #[\PHPUnit\Framework\Attributes\CoversFunction('local_chatwootsync_extend_signup_form')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('local_chatwootsync_post_signup_requests')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('local_chatwootsync_validate_extend_signup_form')]
 /**
  * Unit tests for lib.php callbacks.
  *
@@ -31,6 +32,7 @@ require_once($CFG->dirroot . '/local/chatwootsync/lib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers ::local_chatwootsync_extend_signup_form
  * @covers ::local_chatwootsync_post_signup_requests
+ * @covers ::local_chatwootsync_validate_extend_signup_form
  */
 final class lib_test extends \advanced_testcase {
     public function setUp(): void {
@@ -111,5 +113,43 @@ final class lib_test extends \advanced_testcase {
         local_chatwootsync_post_signup_requests($data);
 
         $this->assertEquals('+1 (555) 123-4567', $SESSION->chatwootsync_signup_optin['phone']);
+    }
+
+    /**
+     * A sign-up form without a phone number gets one, next to the opt-in.
+     */
+    public function test_extend_signup_form_adds_the_phone_when_missing(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/formslib.php');
+
+        $mform = new \MoodleQuickForm('signup', 'post', '');
+        local_chatwootsync_extend_signup_form($mform);
+
+        $this->assertTrue($mform->elementExists('phone1'));
+        $this->assertTrue($mform->elementExists('chatwootsync_wa_optin'));
+    }
+
+    /**
+     * A phone field the site already has is kept as it is.
+     */
+    public function test_extend_signup_form_keeps_an_existing_phone(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/formslib.php');
+
+        $mform = new \MoodleQuickForm('signup', 'post', '');
+        $mform->addElement('text', 'phone1', 'Mobile');
+        local_chatwootsync_extend_signup_form($mform);
+
+        $this->assertSame('Mobile', $mform->getElement('phone1')->getLabel());
+    }
+
+    /**
+     * The opt-in needs a phone number.
+     */
+    public function test_validation_requires_a_phone_for_the_optin(): void {
+        $validate = 'local_chatwootsync_validate_extend_signup_form';
+        $this->assertArrayHasKey('phone1', $validate(['chatwootsync_wa_optin' => 1, 'phone1' => ' ']));
+        $this->assertSame([], $validate(['chatwootsync_wa_optin' => 1, 'phone1' => '+34612345678']));
+        $this->assertSame([], $validate(['chatwootsync_wa_optin' => 0, 'phone1' => '']));
     }
 }

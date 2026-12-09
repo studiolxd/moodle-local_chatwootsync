@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component    = 'local_chatwootsync';
-$plugin->release      = '1.2.0';
-$plugin->version      = 2026120901;
+$plugin->release      = '1.3.0';
+$plugin->version      = 2026120902;
 $plugin->requires     = 2024100700; // Moodle 4.5.
 $plugin->supported    = [405, 503]; // Moodle 4.5 to Moodle 5.3.
 $plugin->maturity     = MATURITY_STABLE;

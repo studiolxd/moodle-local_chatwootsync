@@ -54,7 +54,6 @@ class provider implements
             'phone' => 'privacy:metadata:phone',
             'email' => 'privacy:metadata:email',
             'name'  => 'privacy:metadata:name',
-            'ip'    => 'privacy:metadata:ip',
         ], 'privacy:metadata');
     }
 

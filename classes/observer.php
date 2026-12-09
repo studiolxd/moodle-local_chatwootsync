@@ -27,7 +27,6 @@ namespace local_chatwootsync;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class observer {
-
     /** @var int Maximum age in seconds for session opt-in data to be considered valid. */
     private const OPTIN_MAX_AGE = 300;
 
@@ -56,8 +55,12 @@ class observer {
         }
 
         // Verify the email matches the newly created user.
-        $user = $DB->get_record('user', ['id' => $event->objectid],
-            'id, email, firstname, lastname, phone1', MUST_EXIST);
+        $user = $DB->get_record(
+            'user',
+            ['id' => $event->objectid],
+            'id, email, firstname, lastname, phone1',
+            MUST_EXIST
+        );
         $useremail = strtolower(trim((string) $user->email));
 
         if ($useremail !== $opt['email']) {
@@ -66,8 +69,10 @@ class observer {
 
         // Verify the phone matches (normalized comparison).
         $userphone = trim((string) $user->phone1);
-        if ($userphone === ''
-            || chatwoot_client::normalize_phone($userphone) !== chatwoot_client::normalize_phone($opt['phone'])) {
+        if (
+            $userphone === ''
+            || chatwoot_client::normalize_phone($userphone) !== chatwoot_client::normalize_phone($opt['phone'])
+        ) {
             return;
         }
 

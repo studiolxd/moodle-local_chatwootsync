@@ -149,7 +149,6 @@ if ($hassiteconfig) {
                 '',
                 $attrchoices
             ));
-
         } catch (\Throwable $e) {
             $settings->add(new admin_setting_description(
                 'local_chatwootsync/api_error',
@@ -164,6 +163,22 @@ if ($hassiteconfig) {
             get_string('save_credentials_first', 'local_chatwootsync')
         ));
     }
+
+    // Incoming webhook: opt-in and opt-out requested from Chatwoot.
+    $settings->add(new admin_setting_heading(
+        'local_chatwootsync/webhook_heading',
+        get_string('webhook_heading', 'local_chatwootsync'),
+        get_string('webhook_heading_desc', 'local_chatwootsync', (object) [
+            'optin' => \local_chatwootsync\webhook::get_url(\local_chatwootsync\webhook::ACTION_OPTIN)->out(false),
+            'optout' => \local_chatwootsync\webhook::get_url(\local_chatwootsync\webhook::ACTION_OPTOUT)->out(false),
+        ])
+    ));
+    $settings->add(new admin_setting_configpasswordunmask(
+        'local_chatwootsync/webhook_secret',
+        get_string('webhook_secret', 'local_chatwootsync'),
+        get_string('webhook_secret_desc', 'local_chatwootsync'),
+        ''
+    ));
 
     $ADMIN->add('localplugins', $settings);
 }

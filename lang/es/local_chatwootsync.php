@@ -57,6 +57,12 @@ $string['api_connection_error'] = 'Error de conexión con la API de Chatwoot';
 $string['api_connection_error_desc'] = 'No se pudo conectar con la API de Chatwoot: {$a}. Verifique sus credenciales e intente de nuevo.';
 $string['chatwoot_api_error'] = 'Se produjo un error al comunicarse con la API de Chatwoot.';
 
+// Webhook entrante.
+$string['webhook_heading'] = 'Altas y bajas desde Chatwoot';
+$string['webhook_heading_desc'] = 'Cuando un contacto pide por WhatsApp darse de alta o de baja, una regla de automatización de Chatwoot con la acción <em>Enviar evento webhook</em> puede registrarlo aquí: el contacto recibe la etiqueta y los atributos de alta o de baja elegidos arriba. Usa estas URL en las reglas:<br>Alta: <code>{$a->optin}</code><br>Baja: <code>{$a->optout}</code><br>Incluyen el secreto de abajo: quien las tenga puede cambiar el alta de cualquier contacto.';
+$string['webhook_secret'] = 'Secreto del webhook';
+$string['webhook_secret_desc'] = 'Secreto compartido que Chatwoot envía en la URL. Si lo cambias, hay que actualizar las URL de las reglas de automatización de Chatwoot.';
+
 // Privacidad.
 $string['privacy:metadata'] = 'El plugin Chatwoot sync envía datos de usuario a una instancia externa de Chatwoot CRM para comunicaciones por WhatsApp.';
 $string['privacy:metadata:phone'] = 'El número de teléfono del usuario se envía para crear o identificar un contacto.';

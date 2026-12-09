@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component    = 'local_chatwootsync';
-$plugin->release      = '1.0.0';
-$plugin->version      = 2026020402;
+$plugin->release      = '1.1.0';
+$plugin->version      = 2026120900;
 $plugin->requires     = 2025100600;
-$plugin->supported    = [501, 501];
+$plugin->supported    = [501, 503];
 $plugin->maturity     = MATURITY_STABLE;

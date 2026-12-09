@@ -22,10 +22,9 @@ namespace local_chatwootsync;
  * @package    local_chatwootsync
  * @copyright  2026 Studio LXD <hello@studiolxd.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \local_chatwootsync\observer
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_chatwootsync\observer::class)]
 final class observer_test extends \advanced_testcase {
-
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
@@ -151,6 +150,7 @@ final class observer_test extends \advanced_testcase {
             'phone1' => $phone,
         ]);
 
+        $this->assertDebuggingCalled();
         $this->assertFalse(isset($SESSION->chatwootsync_signup_optin));
     }
 }

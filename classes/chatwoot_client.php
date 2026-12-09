@@ -28,7 +28,6 @@ namespace local_chatwootsync;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class chatwoot_client {
-
     /** @var string Chatwoot instance base URL. */
     private string $baseurl;
 
@@ -79,9 +78,7 @@ class chatwoot_client {
         return $this->baseurl . '/api/v1/accounts/' . $this->accountid;
     }
 
-    // ---------------------------------------------------------------
     // Admin / settings methods.
-    // ---------------------------------------------------------------
 
     /**
      * Get all labels for the account.
@@ -95,8 +92,13 @@ class chatwoot_client {
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
 
         if ($code >= 400) {
-            throw new \moodle_exception('chatwoot_api_error', 'local_chatwootsync', '', null,
-                'GET labels failed: HTTP ' . $code . ' :: ' . $resp);
+            throw new \moodle_exception(
+                'chatwoot_api_error',
+                'local_chatwootsync',
+                '',
+                null,
+                'GET labels failed: HTTP ' . $code . ' :: ' . $resp
+            );
         }
 
         $json = json_decode($resp, true) ?: [];
@@ -115,8 +117,13 @@ class chatwoot_client {
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
 
         if ($code >= 400) {
-            throw new \moodle_exception('chatwoot_api_error', 'local_chatwootsync', '', null,
-                'GET custom attributes failed: HTTP ' . $code . ' :: ' . $resp);
+            throw new \moodle_exception(
+                'chatwoot_api_error',
+                'local_chatwootsync',
+                '',
+                null,
+                'GET custom attributes failed: HTTP ' . $code . ' :: ' . $resp
+            );
         }
 
         $json = json_decode($resp, true) ?: [];
@@ -140,17 +147,20 @@ class chatwoot_client {
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
 
         if ($code >= 400) {
-            throw new \moodle_exception('chatwoot_api_error', 'local_chatwootsync', '', null,
-                'GET inboxes failed: HTTP ' . $code . ' :: ' . $resp);
+            throw new \moodle_exception(
+                'chatwoot_api_error',
+                'local_chatwootsync',
+                '',
+                null,
+                'GET inboxes failed: HTTP ' . $code . ' :: ' . $resp
+            );
         }
 
         $json = json_decode($resp, true) ?: [];
         return $json['payload'] ?? [];
     }
 
-    // ---------------------------------------------------------------
     // Signup flow methods.
-    // ---------------------------------------------------------------
 
     /**
      * Sync an opted-in user to Chatwoot: search/create contact, set labels and attributes.
@@ -161,28 +171,7 @@ class chatwoot_client {
      * @throws \moodle_exception If a critical API call fails.
      */
     public function sync_optin_contact(string $phone, string $name, string $email): void {
-        $labeloptin     = (string) get_config('local_chatwootsync', 'label_optin');
-        $labeloptout    = (string) get_config('local_chatwootsync', 'label_optout');
-        $attroptinkey   = (string) get_config('local_chatwootsync', 'attr_opt_in');
-        $attroptintatkey = (string) get_config('local_chatwootsync', 'attr_opt_in_at');
-        $attroptoutkey  = (string) get_config('local_chatwootsync', 'attr_opt_out');
-        $attroptoutatkey = (string) get_config('local_chatwootsync', 'attr_opt_out_at');
-
-        $now = gmdate('c'); // ISO 8601.
-
-        $customattrs = [];
-        if ($attroptinkey) {
-            $customattrs[$attroptinkey] = true;
-        }
-        if ($attroptintatkey) {
-            $customattrs[$attroptintatkey] = $now;
-        }
-        if ($attroptoutkey) {
-            $customattrs[$attroptoutkey] = false;
-        }
-        if ($attroptoutatkey) {
-            $customattrs[$attroptoutatkey] = null;
-        }
+        $customattrs = self::optin_attributes(true);
 
         // Step 1: Search for existing contact by phone.
         $contactid = $this->find_contact_by_phone($phone);
@@ -195,21 +184,73 @@ class chatwoot_client {
         }
 
         // Step 3: Manage labels (GET → merge → POST).
-        if ($labeloptin || $labeloptout) {
-            $currentlabels = $this->get_contact_labels($contactid);
+        $this->apply_optin_labels($contactid, true);
+    }
 
-            if ($labeloptin && !in_array($labeloptin, $currentlabels)) {
-                $currentlabels[] = $labeloptin;
-            }
-
-            if ($labeloptout) {
-                $currentlabels = array_values(array_filter($currentlabels, function ($l) use ($labeloptout) {
-                    return $l !== $labeloptout;
-                }));
-            }
-
-            $this->set_contact_labels($contactid, $currentlabels);
+    /**
+     * Record a WhatsApp opt-in or opt-out on an existing contact: labels and custom attributes.
+     *
+     * Used by the webhook that Chatwoot calls when a contact asks to subscribe or unsubscribe.
+     *
+     * @param int $contactid The Chatwoot contact ID.
+     * @param bool $optin True to opt in, false to opt out.
+     * @throws \moodle_exception If an API call fails.
+     */
+    public function set_optin_state(int $contactid, bool $optin): void {
+        $this->apply_optin_labels($contactid, $optin);
+        $customattrs = self::optin_attributes($optin);
+        if ($customattrs) {
+            $this->update_contact($contactid, $customattrs);
         }
+    }
+
+    /**
+     * Custom attributes that record an opt-in or an opt-out, for the attributes chosen in the settings.
+     *
+     * @param bool $optin True for an opt-in, false for an opt-out.
+     * @return array Attribute key => value; empty when no attribute is configured.
+     */
+    public static function optin_attributes(bool $optin): array {
+        $now = gmdate('c'); // ISO 8601.
+        $values = [
+            'attr_opt_in' => $optin,
+            'attr_opt_in_at' => $optin ? $now : null,
+            'attr_opt_out' => !$optin,
+            'attr_opt_out_at' => $optin ? null : $now,
+        ];
+        $customattrs = [];
+        foreach ($values as $setting => $value) {
+            $key = (string) get_config('local_chatwootsync', $setting);
+            if ($key !== '') {
+                $customattrs[$key] = $value;
+            }
+        }
+        return $customattrs;
+    }
+
+    /**
+     * Add the label of the new state to a contact and remove the label of the opposite one, keeping the rest.
+     *
+     * @param int $contactid The contact ID.
+     * @param bool $optin True to apply the opt-in label, false to apply the opt-out label.
+     * @throws \moodle_exception If the API call that sets the labels fails.
+     */
+    private function apply_optin_labels(int $contactid, bool $optin): void {
+        $labeloptin = (string) get_config('local_chatwootsync', 'label_optin');
+        $labeloptout = (string) get_config('local_chatwootsync', 'label_optout');
+        $add = $optin ? $labeloptin : $labeloptout;
+        $remove = $optin ? $labeloptout : $labeloptin;
+        if ($add === '' && $remove === '') {
+            return;
+        }
+
+        $labels = array_values(array_filter($this->get_contact_labels($contactid), function ($label) use ($remove) {
+            return $remove === '' || $label !== $remove;
+        }));
+        if ($add !== '' && !in_array($add, $labels, true)) {
+            $labels[] = $add;
+        }
+        $this->set_contact_labels($contactid, $labels);
     }
 
     /**
@@ -273,16 +314,26 @@ class chatwoot_client {
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
 
         if ($code >= 400) {
-            throw new \moodle_exception('chatwoot_api_error', 'local_chatwootsync', '', null,
-                'Create contact failed: HTTP ' . $code . ' :: ' . $resp);
+            throw new \moodle_exception(
+                'chatwoot_api_error',
+                'local_chatwootsync',
+                '',
+                null,
+                'Create contact failed: HTTP ' . $code . ' :: ' . $resp
+            );
         }
 
         $json = json_decode($resp, true) ?: [];
         $id = $json['payload']['contact']['id'] ?? null;
 
         if (!is_numeric($id)) {
-            throw new \moodle_exception('chatwoot_api_error', 'local_chatwootsync', '', null,
-                'Could not extract contact id from Chatwoot response');
+            throw new \moodle_exception(
+                'chatwoot_api_error',
+                'local_chatwootsync',
+                '',
+                null,
+                'Could not extract contact id from Chatwoot response'
+            );
         }
 
         return (int) $id;
@@ -291,21 +342,30 @@ class chatwoot_client {
     /**
      * Get the current labels for a contact.
      *
+     * Fails instead of returning an empty list: the labels are then overwritten as a whole, so an empty list
+     * would wipe every label of the contact.
+     *
      * @param int $contactid The contact ID.
      * @return array List of label strings.
+     * @throws \moodle_exception If the API call fails or the response has no label list.
      */
     private function get_contact_labels(int $contactid): array {
         $curl = $this->curl();
         $resp = $curl->get($this->api() . '/contacts/' . $contactid . '/labels');
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
+        $json = json_decode((string) $resp, true);
 
-        if ($code >= 400) {
-            debugging('Chatwoot get contact labels failed: HTTP ' . $code, DEBUG_DEVELOPER);
-            return [];
+        if ($code >= 400 || $curl->get_errno() || !is_array($json) || !is_array($json['payload'] ?? null)) {
+            throw new \moodle_exception(
+                'chatwoot_api_error',
+                'local_chatwootsync',
+                '',
+                null,
+                'Get contact labels failed: HTTP ' . $code
+            );
         }
 
-        $json = json_decode($resp, true) ?: [];
-        return $json['payload'] ?? [];
+        return array_values(array_filter($json['payload'], 'is_string'));
     }
 
     /**
@@ -324,8 +384,13 @@ class chatwoot_client {
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
 
         if ($code >= 400) {
-            throw new \moodle_exception('chatwoot_api_error', 'local_chatwootsync', '', null,
-                'Set contact labels failed: HTTP ' . $code . ' :: ' . $resp);
+            throw new \moodle_exception(
+                'chatwoot_api_error',
+                'local_chatwootsync',
+                '',
+                null,
+                'Set contact labels failed: HTTP ' . $code . ' :: ' . $resp
+            );
         }
     }
 
@@ -344,8 +409,13 @@ class chatwoot_client {
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
 
         if ($code >= 400) {
-            throw new \moodle_exception('chatwoot_api_error', 'local_chatwootsync', '', null,
-                'Update contact failed: HTTP ' . $code . ' :: ' . $resp);
+            throw new \moodle_exception(
+                'chatwoot_api_error',
+                'local_chatwootsync',
+                '',
+                null,
+                'Update contact failed: HTTP ' . $code . ' :: ' . $resp
+            );
         }
     }
 

@@ -57,6 +57,12 @@ $string['api_connection_error'] = 'Chatwoot API connection error';
 $string['api_connection_error_desc'] = 'Could not connect to the Chatwoot API: {$a}. Please check your credentials and try again.';
 $string['chatwoot_api_error'] = 'An error occurred while communicating with the Chatwoot API.';
 
+// Incoming webhook.
+$string['webhook_heading'] = 'Opt-in and opt-out from Chatwoot';
+$string['webhook_heading_desc'] = 'When a contact asks in WhatsApp to subscribe or unsubscribe, a Chatwoot automation rule with the action <em>Send webhook event</em> can record it here: the contact gets the opt-in or opt-out label and attributes chosen above. Use these URLs in the rules:<br>Opt-in: <code>{$a->optin}</code><br>Opt-out: <code>{$a->optout}</code><br>They include the secret below: anyone who has them can change the opt-in of any contact.';
+$string['webhook_secret'] = 'Webhook secret';
+$string['webhook_secret_desc'] = 'Shared secret that Chatwoot sends in the URL. Changing it requires updating the URLs in the Chatwoot automation rules.';
+
 // Privacy.
 $string['privacy:metadata'] = 'The Chatwoot sync plugin sends user data to an external Chatwoot CRM instance for WhatsApp communications.';
 $string['privacy:metadata:phone'] = 'The user\'s phone number is sent to create or identify a contact.';

@@ -27,11 +27,10 @@ require_once($CFG->dirroot . '/local/chatwootsync/lib.php');
  * @package    local_chatwootsync
  * @copyright  2026 Studio LXD <hello@studiolxd.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     ::local_chatwootsync_extend_signup_form
- * @covers     ::local_chatwootsync_post_signup_requests
  */
+#[\PHPUnit\Framework\Attributes\CoversFunction('local_chatwootsync_extend_signup_form')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('local_chatwootsync_post_signup_requests')]
 final class lib_test extends \advanced_testcase {
-
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();

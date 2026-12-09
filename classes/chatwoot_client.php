@@ -62,6 +62,9 @@ class chatwoot_client {
      * @return \curl A curl instance with authentication headers set.
      */
     private function curl(): \curl {
+        global $CFG;
+        // Not loaded by config.php: the webhook endpoint would otherwise fail with "Class curl not found".
+        require_once($CFG->libdir . '/filelib.php');
         $curl = new \curl();
         $curl->setHeader('api_access_token: ' . $this->token);
         $curl->setHeader('Content-Type: application/json');

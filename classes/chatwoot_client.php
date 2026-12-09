@@ -131,9 +131,10 @@ class chatwoot_client {
 
         $json = json_decode($resp, true) ?: [];
 
-        // Filter to contact attributes only (attribute_model 0 = contact).
+        // Contact attributes only: Chatwoot serialises the model as "contact_attribute" (enum value 1; 0 is a
+        // conversation attribute).
         return array_values(array_filter($json, function ($attr) {
-            return ($attr['attribute_model'] ?? null) === 0
+            return ($attr['attribute_model'] ?? null) === 1
                 || ($attr['attribute_model'] ?? '') === 'contact_attribute';
         }));
     }

@@ -16,15 +16,17 @@
 
 namespace local_chatwootsync;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_chatwootsync\webhook::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_chatwootsync\chatwoot_client::class)]
 /**
  * Unit tests for the Chatwoot webhook.
  *
  * @package    local_chatwootsync
  * @copyright  2026 Studio LXD <hello@studiolxd.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers \local_chatwootsync\webhook
+ * @covers \local_chatwootsync\chatwoot_client
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_chatwootsync\webhook::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_chatwootsync\chatwoot_client::class)]
 final class webhook_test extends \advanced_testcase {
     /** @var string Shared secret used by the tests. */
     private const SECRET = 'test-secret-0123456789';

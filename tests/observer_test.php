@@ -16,14 +16,15 @@
 
 namespace local_chatwootsync;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_chatwootsync\observer::class)]
 /**
  * Unit tests for the event observer.
  *
  * @package    local_chatwootsync
  * @copyright  2026 Studio LXD <hello@studiolxd.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers \local_chatwootsync\observer
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_chatwootsync\observer::class)]
 final class observer_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();

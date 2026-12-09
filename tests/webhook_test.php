@@ -40,6 +40,8 @@ final class webhook_test extends \advanced_testcase {
         set_config('chatwoot_baseurl', 'https://chat.example.com', 'local_chatwootsync');
         set_config('chatwoot_account_id', 1, 'local_chatwootsync');
         set_config('chatwoot_token', 'token', 'local_chatwootsync');
+        set_config('label_optin', 'wa_optin', 'local_chatwootsync');
+        set_config('label_optout', 'wa_optout', 'local_chatwootsync');
     }
 
     /**
@@ -132,6 +134,16 @@ final class webhook_test extends \advanced_testcase {
         $client = $this->get_recording_client();
         [$status] = webhook::handle('POST', 'optin', '', self::PAYLOAD, $client);
         $this->assertSame(401, $status);
+        $this->assertSame([], $client->calls);
+    }
+
+    public function test_nothing_to_record_is_reported(): void {
+        unset_config('label_optin', 'local_chatwootsync');
+        unset_config('label_optout', 'local_chatwootsync');
+        $client = $this->get_recording_client();
+        [$status, $response] = webhook::handle('POST', 'optin', self::SECRET, self::PAYLOAD, $client);
+        $this->assertSame(503, $status);
+        $this->assertSame(['error' => 'not_configured'], $response);
         $this->assertSame([], $client->calls);
     }
 

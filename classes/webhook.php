@@ -98,6 +98,9 @@ class webhook {
         if (!is_array($data)) {
             return [400, ['error' => 'invalid_json']];
         }
+        if (!self::is_configured()) {
+            return [503, ['error' => 'not_configured']];
+        }
         $contactid = self::extract_contact_id($data);
         if ($contactid === null) {
             // Not an error for Chatwoot: there is nothing to retry.
@@ -116,6 +119,20 @@ class webhook {
         }
 
         return [200, ['ok' => true, 'action' => $action, 'contact_id' => $contactid]];
+    }
+
+    /**
+     * Whether an opt-in or opt-out would change anything: at least one label or attribute is chosen in the settings.
+     *
+     * @return bool
+     */
+    public static function is_configured(): bool {
+        foreach (['label_optin', 'label_optout', 'attr_opt_in', 'attr_opt_in_at', 'attr_opt_out', 'attr_opt_out_at'] as $name) {
+            if ((string) get_config('local_chatwootsync', $name) !== '') {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

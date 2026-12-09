@@ -51,117 +51,121 @@ if ($hassiteconfig) {
         ''
     ));
 
-    // Dynamic selects: inboxes, labels and custom attributes from Chatwoot API.
-    $baseurl   = get_config('local_chatwootsync', 'chatwoot_baseurl');
-    $accountid = get_config('local_chatwootsync', 'chatwoot_account_id');
-    $token     = get_config('local_chatwootsync', 'chatwoot_token');
+    // The API is only called when the settings page itself is shown, not each time
+    // the admin tree is built (that happens on almost every page an administrator visits).
+    if ($ADMIN->fulltree) {
+        // Dynamic selects: inboxes, labels and custom attributes from Chatwoot API.
+        $baseurl   = get_config('local_chatwootsync', 'chatwoot_baseurl');
+        $accountid = get_config('local_chatwootsync', 'chatwoot_account_id');
+        $token     = get_config('local_chatwootsync', 'chatwoot_token');
 
-    if ($baseurl && $accountid && $token) {
-        try {
-            $client = new \local_chatwootsync\chatwoot_client();
+        if ($baseurl && $accountid && $token) {
+            try {
+                $client = new \local_chatwootsync\chatwoot_client();
 
-            // Fetch inboxes.
-            $apiinboxes = $client->get_inboxes();
-            $inboxchoices = ['' => get_string('choose', 'local_chatwootsync')];
-            foreach ($apiinboxes as $inbox) {
-                $id = $inbox['id'] ?? '';
-                $name = $inbox['name'] ?? '';
-                if ($id !== '' && $name !== '') {
-                    $inboxchoices[$id] = $name;
+                // Fetch inboxes.
+                $apiinboxes = $client->get_inboxes();
+                $inboxchoices = ['' => get_string('choose', 'local_chatwootsync')];
+                foreach ($apiinboxes as $inbox) {
+                    $id = $inbox['id'] ?? '';
+                    $name = $inbox['name'] ?? '';
+                    if ($id !== '' && $name !== '') {
+                        $inboxchoices[$id] = $name;
+                    }
                 }
-            }
 
-            $settings->add(new admin_setting_configselect(
-                'local_chatwootsync/chatwoot_inbox_id',
-                get_string('chatwoot_inbox_id', 'local_chatwootsync'),
-                get_string('chatwoot_inbox_id_desc', 'local_chatwootsync'),
-                '',
-                $inboxchoices
-            ));
+                $settings->add(new admin_setting_configselect(
+                    'local_chatwootsync/chatwoot_inbox_id',
+                    get_string('chatwoot_inbox_id', 'local_chatwootsync'),
+                    get_string('chatwoot_inbox_id_desc', 'local_chatwootsync'),
+                    '',
+                    $inboxchoices
+                ));
 
-            // Fetch labels.
-            $apilabels = $client->get_account_labels();
-            $labelchoices = ['' => get_string('choose', 'local_chatwootsync')];
-            foreach ($apilabels as $label) {
-                $title = $label['title'] ?? '';
-                if ($title !== '') {
-                    $labelchoices[$title] = $title;
+                // Fetch labels.
+                $apilabels = $client->get_account_labels();
+                $labelchoices = ['' => get_string('choose', 'local_chatwootsync')];
+                foreach ($apilabels as $label) {
+                    $title = $label['title'] ?? '';
+                    if ($title !== '') {
+                        $labelchoices[$title] = $title;
+                    }
                 }
-            }
 
-            // Fetch custom attribute definitions for contacts.
-            $apiattrs = $client->get_custom_attributes();
-            $attrchoices = ['' => get_string('choose', 'local_chatwootsync')];
-            foreach ($apiattrs as $attr) {
-                $key = $attr['attribute_key'] ?? '';
-                $name = $attr['attribute_display_name'] ?? $key;
-                if ($key !== '') {
-                    $attrchoices[$key] = $name;
+                // Fetch custom attribute definitions for contacts.
+                $apiattrs = $client->get_custom_attributes();
+                $attrchoices = ['' => get_string('choose', 'local_chatwootsync')];
+                foreach ($apiattrs as $attr) {
+                    $key = $attr['attribute_key'] ?? '';
+                    $name = $attr['attribute_display_name'] ?? $key;
+                    if ($key !== '') {
+                        $attrchoices[$key] = $name;
+                    }
                 }
+
+                // Label selects.
+                $settings->add(new admin_setting_configselect(
+                    'local_chatwootsync/label_optin',
+                    get_string('label_optin', 'local_chatwootsync'),
+                    get_string('label_optin_desc', 'local_chatwootsync'),
+                    '',
+                    $labelchoices
+                ));
+
+                $settings->add(new admin_setting_configselect(
+                    'local_chatwootsync/label_optout',
+                    get_string('label_optout', 'local_chatwootsync'),
+                    get_string('label_optout_desc', 'local_chatwootsync'),
+                    '',
+                    $labelchoices
+                ));
+
+                // Attribute selects.
+                $settings->add(new admin_setting_configselect(
+                    'local_chatwootsync/attr_opt_in',
+                    get_string('attr_opt_in', 'local_chatwootsync'),
+                    get_string('attr_opt_in_desc', 'local_chatwootsync'),
+                    '',
+                    $attrchoices
+                ));
+
+                $settings->add(new admin_setting_configselect(
+                    'local_chatwootsync/attr_opt_in_at',
+                    get_string('attr_opt_in_at', 'local_chatwootsync'),
+                    get_string('attr_opt_in_at_desc', 'local_chatwootsync'),
+                    '',
+                    $attrchoices
+                ));
+
+                $settings->add(new admin_setting_configselect(
+                    'local_chatwootsync/attr_opt_out',
+                    get_string('attr_opt_out', 'local_chatwootsync'),
+                    get_string('attr_opt_out_desc', 'local_chatwootsync'),
+                    '',
+                    $attrchoices
+                ));
+
+                $settings->add(new admin_setting_configselect(
+                    'local_chatwootsync/attr_opt_out_at',
+                    get_string('attr_opt_out_at', 'local_chatwootsync'),
+                    get_string('attr_opt_out_at_desc', 'local_chatwootsync'),
+                    '',
+                    $attrchoices
+                ));
+            } catch (\Throwable $e) {
+                $settings->add(new admin_setting_description(
+                    'local_chatwootsync/api_error',
+                    get_string('api_connection_error', 'local_chatwootsync'),
+                    get_string('api_connection_error_desc', 'local_chatwootsync', $e->getMessage())
+                ));
             }
-
-            // Label selects.
-            $settings->add(new admin_setting_configselect(
-                'local_chatwootsync/label_optin',
-                get_string('label_optin', 'local_chatwootsync'),
-                get_string('label_optin_desc', 'local_chatwootsync'),
-                '',
-                $labelchoices
-            ));
-
-            $settings->add(new admin_setting_configselect(
-                'local_chatwootsync/label_optout',
-                get_string('label_optout', 'local_chatwootsync'),
-                get_string('label_optout_desc', 'local_chatwootsync'),
-                '',
-                $labelchoices
-            ));
-
-            // Attribute selects.
-            $settings->add(new admin_setting_configselect(
-                'local_chatwootsync/attr_opt_in',
-                get_string('attr_opt_in', 'local_chatwootsync'),
-                get_string('attr_opt_in_desc', 'local_chatwootsync'),
-                '',
-                $attrchoices
-            ));
-
-            $settings->add(new admin_setting_configselect(
-                'local_chatwootsync/attr_opt_in_at',
-                get_string('attr_opt_in_at', 'local_chatwootsync'),
-                get_string('attr_opt_in_at_desc', 'local_chatwootsync'),
-                '',
-                $attrchoices
-            ));
-
-            $settings->add(new admin_setting_configselect(
-                'local_chatwootsync/attr_opt_out',
-                get_string('attr_opt_out', 'local_chatwootsync'),
-                get_string('attr_opt_out_desc', 'local_chatwootsync'),
-                '',
-                $attrchoices
-            ));
-
-            $settings->add(new admin_setting_configselect(
-                'local_chatwootsync/attr_opt_out_at',
-                get_string('attr_opt_out_at', 'local_chatwootsync'),
-                get_string('attr_opt_out_at_desc', 'local_chatwootsync'),
-                '',
-                $attrchoices
-            ));
-        } catch (\Throwable $e) {
+        } else {
             $settings->add(new admin_setting_description(
-                'local_chatwootsync/api_error',
-                get_string('api_connection_error', 'local_chatwootsync'),
-                get_string('api_connection_error_desc', 'local_chatwootsync', $e->getMessage())
+                'local_chatwootsync/save_credentials_first',
+                '',
+                get_string('save_credentials_first', 'local_chatwootsync')
             ));
         }
-    } else {
-        $settings->add(new admin_setting_description(
-            'local_chatwootsync/save_credentials_first',
-            '',
-            get_string('save_credentials_first', 'local_chatwootsync')
-        ));
     }
 
     // Incoming webhook: opt-in and opt-out requested from Chatwoot.
